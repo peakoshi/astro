@@ -95,4 +95,28 @@ describe('useActionState() in islands of one component', () => {
 		const keys = (await renderPage(getPage(), [{ key: '1' }, {}, {}])).map(actionKey);
 		assert.equal(new Set(keys).size, 3, keys.join(', '));
 	});
+
+	// See https://github.com/withastro/astro/issues/18975
+	it('does not pass form state to the client when streaming is disabled', async () => {
+		const context = { result: getPage(), options: { experimentalDisableStreaming: true } };
+		const { html } = await renderer.renderToStaticMarkup.call(context, Like, {}, {});
+		const key = actionKey(html);
+		assert.ok(key, html);
+
+		const body = new FormData();
+		body.set('$ACTION_KEY', key);
+		const request = new Request('http://localhost/?_action=like', { method: 'POST', body });
+		const after = await renderer.renderToStaticMarkup.call(
+			{
+				result: { request, actionResult: 'liked' },
+				options: { experimentalDisableStreaming: true },
+			},
+			Like,
+			{},
+			{},
+		);
+		assert.equal(after.attrs['data-action-result'], undefined);
+		assert.equal(after.attrs['data-action-key'], undefined);
+		assert.equal(after.attrs['data-action-name'], undefined);
+	});
 });
