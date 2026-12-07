@@ -385,13 +385,15 @@ export const a11y: AuditRuleWithSelector[] = [
 			const requiredAttributes =
 				a11y_required_attributes[element.localName as keyof typeof a11y_required_attributes];
 
-			const missingAttributes = requiredAttributes.filter(
-				(attribute) => !element.hasAttribute(attribute),
-			);
+			if (requiredAttributes.length > 1) {
+				return `${
+					element.localName
+				} element is missing one of the following attributes for accessibility: ${requiredAttributes.join(', ')} `;
+			}
 
 			return `${
 				element.localName
-			} element is missing required attributes for accessibility: ${missingAttributes.join(', ')} `;
+			} element is missing required attributes for accessibility: ${requiredAttributes.join(', ')} `;
 		},
 		selector: Object.keys(a11y_required_attributes).join(','),
 		match(element) {
@@ -399,11 +401,8 @@ export const a11y: AuditRuleWithSelector[] = [
 				a11y_required_attributes[element.localName as keyof typeof a11y_required_attributes];
 
 			if (!requiredAttributes) return true;
-			for (const attribute of requiredAttributes) {
-				if (!element.hasAttribute(attribute)) return true;
-			}
-
-			return false;
+			// Each listed attribute is an alternative, so any one of them satisfies the rule.
+			return !requiredAttributes.some((attribute) => element.hasAttribute(attribute));
 		},
 	},
 	{
